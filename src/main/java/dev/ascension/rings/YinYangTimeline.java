@@ -32,6 +32,8 @@ public final class YinYangTimeline {
 
     public static final int FLY = 36;
     public static final int WAVE = 80;
+    /** ระยะเวลาท้องฟ้าขาวดำหลังแรงระเบิด (30 วินาที) */
+    public static final int SKY_DURATION = 20 * 30;
     public static final int STRIKE_END = FLY + WAVE + 70;
     public static final int FADE = 30;
 

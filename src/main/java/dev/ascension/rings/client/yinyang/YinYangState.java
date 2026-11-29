@@ -9,14 +9,27 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Heightmap;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 
 /** สถานะสกิล J ฝั่ง client (ไม่ล็อกการควบคุมและไม่มีกล้องสั่น) */
 public final class YinYangState {
+    private static final class SkyField {
+        final Vec3d center;
+        final double radius;
+        int age = -YinYangTimeline.FLY;
+
+        SkyField(Vec3d center, double radius) {
+            this.center = center;
+            this.radius = radius;
+        }
+    }
+
     public static final class Instance {
         public final UUID uuid;
         public final Vec3d start;
@@ -38,6 +51,7 @@ public final class YinYangState {
     }
 
     public static final Map<UUID, Instance> ACTIVE = new HashMap<>();
+    private static final List<SkyField> SKY_FIELDS = new ArrayList<>();
     private static final Random RNG = new Random();
 
     private YinYangState() {}
@@ -57,6 +71,7 @@ public final class YinYangState {
         inst.target = target;
         inst.radius = radius;
         inst.strikeAt = inst.ticks;
+        SKY_FIELDS.add(new SkyField(target, radius));
         for (int i = 0; i < 2; i++) inst.p0[i] = YinYangTimeline.orbitPos(i, inst.ticks, caster);
     }
 
@@ -67,6 +82,7 @@ public final class YinYangState {
 
     public static void clear() {
         ACTIVE.clear();
+        SKY_FIELDS.clear();
     }
 
     // ---------- queries ----------
@@ -93,14 +109,21 @@ public final class YinYangState {
         return i.ticks - i.strikeAt + tickDelta;
     }
 
-    /** 0..1 ความเป็นขาวดำ (เทา) ของท้องฟ้าหลังระเบิด — มองจาก instance ใดก็ได้ที่ใกล้ที่สุด */
+    /** 0..1 ความเป็นขาวดำของท้องฟ้า เฉพาะผู้เล่นที่อยู่ในรัศมีของจุดระเบิด */
     public static float skyTone(float tickDelta) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null) return 0f;
+        Vec3d observer = mc.player.getLerpedPos(tickDelta);
         float best = 0f;
-        for (Instance i : ACTIVE.values()) {
-            if (i.strikeAt < 0) continue;
-            float k = i.ticks - i.strikeAt + tickDelta - YinYangTimeline.FLY;
-            if (k < 0) continue;
-            best = Math.max(best, Timeline.keys(k, 0, 0, 4, 1, 70, 0.9f, 150, 0.45f, 200, 0));
+        for (SkyField field : SKY_FIELDS) {
+            if (field.age < 0 || field.age > YinYangTimeline.SKY_DURATION) continue;
+            if (observer.squaredDistanceTo(field.center) > field.radius * field.radius) continue;
+            float tone = Timeline.keys(field.age + tickDelta,
+                    0f, 0f,
+                    4f, 1f,
+                    YinYangTimeline.SKY_DURATION - 80f, 1f,
+                    YinYangTimeline.SKY_DURATION, 0f);
+            best = Math.max(best, tone);
         }
         return best;
     }
@@ -134,12 +157,18 @@ public final class YinYangState {
     // ---------- per tick ----------
 
     public static void tick(MinecraftClient mc) {
-        if (ACTIVE.isEmpty()) return;
         ClientWorld world = mc.world;
         if (world == null) {
             clear();
             return;
         }
+        Iterator<SkyField> skies = SKY_FIELDS.iterator();
+        while (skies.hasNext()) {
+            SkyField field = skies.next();
+            field.age++;
+            if (field.age > YinYangTimeline.SKY_DURATION) skies.remove();
+        }
+        if (ACTIVE.isEmpty()) return;
         Iterator<Instance> it = ACTIVE.values().iterator();
         while (it.hasNext()) {
             Instance inst = it.next();

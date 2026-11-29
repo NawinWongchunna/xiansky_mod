@@ -3,7 +3,7 @@
   "id": "ascension_rings",
   "version": "${version}",
   "name": "Ascension Rings",
-  "description": "กดปุ่ม P ลอยขึ้นฟ้าพร้อมวงแหวนไฟ รวบรวมพลังบรรยากาศ ท้องฟ้าเปลี่ยนสี กล้องสั่น พร้อม cutscene แล้วปล่อยพลังออกมา",
+  "description": "Fabric 1.20.1: P Ascension, G Void Blade, J Yin-Yang Scripture, L Emperor Sword, Z Nine Dragon Emperor Sword: Hell Abyss.",
   "authors": [ "You" ],
   "license": "MIT",
   "environment": "*",

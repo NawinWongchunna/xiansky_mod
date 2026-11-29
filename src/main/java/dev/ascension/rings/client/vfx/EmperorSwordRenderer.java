@@ -75,7 +75,7 @@ public final class EmperorSwordRenderer {
 
         double portalOpen = smooth(time / 8.0) * (1.0 - smooth((time - 34.0) / 16.0));
         drawRift(solid, glow, frame, summon.rift, 3.0 + 4.0 * portalOpen,
-                0.75 + 1.6 * portalOpen, portalOpen * (float) alpha, time * 0.035);
+                0.75 + 1.6 * portalOpen, (float) (portalOpen * alpha), time * 0.035);
         drawSword(solid, new Pose(origin, direction, time * 0.04), scale, (float) alpha, true);
 
         if (u > 0.72) {

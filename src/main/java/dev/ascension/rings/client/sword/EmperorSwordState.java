@@ -135,6 +135,16 @@ public final class EmperorSwordState {
                         skill.target.y + 0.4 + RNG.nextDouble() * 4.0,
                         skill.target.z + Math.sin(angle) * radius,
                         Math.cos(angle) * 0.12, 0.12, Math.sin(angle) * 0.12);
+                if (skill.ticks % 4 == 0) {
+                    double smokeAngle = RNG.nextDouble() * Math.PI * 2.0;
+                    double smokeRadius = 4.0 + RNG.nextDouble() * 18.0;
+                    world.addParticle(ParticleTypes.LARGE_SMOKE,
+                            skill.target.x + Math.cos(smokeAngle) * smokeRadius,
+                            skill.target.y + 0.35,
+                            skill.target.z + Math.sin(smokeAngle) * smokeRadius,
+                            Math.cos(smokeAngle) * 0.025, 0.16 + RNG.nextDouble() * 0.10,
+                            Math.sin(smokeAngle) * 0.025);
+                }
             }
             if (skill.endAt >= 0 && skill.ticks - skill.endAt > 14) skills.remove();
             else if (skill.endAt < 0 && skill.ticks > EmperorSwordTimeline.SKILL_END + 30) skills.remove();

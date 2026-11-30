@@ -2,6 +2,7 @@ package dev.ascension.rings.ability;
 
 import dev.ascension.rings.AscensionMod;
 import dev.ascension.rings.EmperorSwordTimeline;
+import dev.ascension.rings.ability.DragonGateServer;
 import dev.ascension.rings.network.Net;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -50,9 +51,17 @@ public final class EmperorSwordServer {
 
     private EmperorSwordServer() {}
 
+    public static boolean isDrawn(UUID player) {
+        return DRAWN.contains(player);
+    }
+
+    public static boolean isBusy(UUID player) {
+        return SKILLS.containsKey(player) || SUMMONS.containsKey(player);
+    }
+
     public static void pressSummon(ServerPlayerEntity player) {
         UUID id = player.getUuid();
-        if (SKILLS.containsKey(id) || SUMMONS.containsKey(id)) return;
+        if (SKILLS.containsKey(id) || SUMMONS.containsKey(id) || DragonGateServer.isActive(id)) return;
         if (DRAWN.remove(id)) {
             sendNearby(player, player.getPos(), Net.BLADE_HOLSTER, uuidPacket(id));
             return;
@@ -76,7 +85,7 @@ public final class EmperorSwordServer {
             player.sendMessage(Text.translatable("message.ascension_rings.sword_not_drawn").formatted(Formatting.GRAY), true);
             return;
         }
-        if (SKILLS.containsKey(id) || SUMMONS.containsKey(id)
+        if (SKILLS.containsKey(id) || SUMMONS.containsKey(id) || DragonGateServer.isActive(id)
                 || AscensionServer.isActive(id) || SwordServer.isActive(id) || YinYangServer.isActive(id)) return;
         ServerWorld world = player.getServerWorld();
         long now = world.getTime();

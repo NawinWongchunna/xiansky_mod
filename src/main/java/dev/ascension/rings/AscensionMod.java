@@ -1,6 +1,7 @@
 package dev.ascension.rings;
 
 import dev.ascension.rings.ability.AscensionServer;
+import dev.ascension.rings.ability.DragonGateServer;
 import dev.ascension.rings.ability.EmperorSwordServer;
 import dev.ascension.rings.ability.SwordServer;
 import dev.ascension.rings.ability.YinYangServer;
@@ -25,11 +26,15 @@ public class AscensionMod implements ModInitializer {
 
         ServerPlayNetworking.registerGlobalReceiver(Net.ACTIVATE,
                 (server, player, handler, buf, responseSender) ->
-                        server.execute(() -> AscensionServer.start(player)));
+                        server.execute(() -> {
+                            if (!DragonGateServer.isActive(player.getUuid())) AscensionServer.start(player);
+                        }));
 
         ServerPlayNetworking.registerGlobalReceiver(Net.SWORD_ACTIVATE,
                 (server, player, handler, buf, responseSender) ->
-                        server.execute(() -> SwordServer.start(player)));
+                        server.execute(() -> {
+                            if (!DragonGateServer.isActive(player.getUuid())) SwordServer.start(player);
+                        }));
 
         ServerPlayNetworking.registerGlobalReceiver(Net.BLADE_DRAW,
                 (server, player, handler, buf, responseSender) ->
@@ -39,19 +44,27 @@ public class AscensionMod implements ModInitializer {
                 (server, player, handler, buf, responseSender) ->
                         server.execute(() -> EmperorSwordServer.pressNineDragon(player)));
 
+        ServerPlayNetworking.registerGlobalReceiver(Net.DRAGON_GATE,
+                (server, player, handler, buf, responseSender) ->
+                        server.execute(() -> DragonGateServer.cast(player)));
+
         ServerPlayNetworking.registerGlobalReceiver(Net.YY_ACTIVATE,
                 (server, player, handler, buf, responseSender) ->
-                        server.execute(() -> YinYangServer.press(player)));
+                        server.execute(() -> {
+                            if (!DragonGateServer.isActive(player.getUuid())) YinYangServer.press(player);
+                        }));
 
         ServerTickEvents.END_SERVER_TICK.register(AscensionServer::tick);
         ServerTickEvents.END_SERVER_TICK.register(YinYangServer::tick);
         ServerTickEvents.END_SERVER_TICK.register(SwordServer::tick);
         ServerTickEvents.END_SERVER_TICK.register(EmperorSwordServer::tick);
+        ServerTickEvents.END_SERVER_TICK.register(DragonGateServer::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             AscensionServer.abort(handler.player);
             SwordServer.abort(handler.player);
             YinYangServer.abort(handler.player);
             EmperorSwordServer.onDisconnect(handler.player);
+            DragonGateServer.onDisconnect(handler.player);
         });
 
         // /ascension  = ใช้สกิลโดยไม่ต้องกดปุ่ม (ไว้ทดสอบ)

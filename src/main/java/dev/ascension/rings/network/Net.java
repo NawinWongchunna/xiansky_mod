@@ -27,6 +27,11 @@ public final class Net {
     public static final Identifier NINE_DRAGON_START = new Identifier(AscensionMod.MOD_ID, "nine_dragon_start");
     public static final Identifier NINE_DRAGON_END = new Identifier(AscensionMod.MOD_ID, "nine_dragon_end");
 
+    /** X: Ninefold Rift: Dragon Crosscut. */
+    public static final Identifier DRAGON_GATE = new Identifier(AscensionMod.MOD_ID, "dragon_gate");
+    public static final Identifier DRAGON_GATE_START = new Identifier(AscensionMod.MOD_ID, "dragon_gate_start");
+    public static final Identifier DRAGON_GATE_END = new Identifier(AscensionMod.MOD_ID, "dragon_gate_end");
+
     /** สกิล J (Yin-Yang Scripture): client -> server (กดครั้งแรก = เริ่ม, กดอีกครั้ง = สั่งมังกรโจมตีจุดที่เล็ง) */
     public static final Identifier YY_ACTIVATE = new Identifier(AscensionMod.MOD_ID, "yy_activate");
     /** server -> client : uuid, caster xyz, book xyz */

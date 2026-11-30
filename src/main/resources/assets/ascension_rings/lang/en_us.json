@@ -1,12 +1,6 @@
 {
-  "key.ascension_rings.activate": "Ascension (skill)",
-  "key.ascension_rings.sword": "Void Blade (skill)",
-  "key.ascension_rings.blade_draw": "Emperor Sword (draw / holster)",
-  "key.ascension_rings.nine_dragon": "Nine Dragon Emperor Sword: Hell Abyss",
   "key.categories.ascension_rings": "Ascension Rings",
-  "message.ascension_rings.cooldown": "Ascension cooldown: %s s",
-  "key.ascension_rings.yinyang": "Yin-Yang Scripture (skill)",
-  "message.ascension_rings.yinyang_not_ready": "The dragons are still emerging...",
-  "message.ascension_rings.yinyang_ready": "Press J again to command the dragons",
-  "message.ascension_rings.sword_not_drawn": "Press L to summon the Emperor Sword first"
+  "key.ascension_rings.dragon_gate": "Ninefold Rift: Dragon Crosscut (X)",
+  "message.ascension_rings.blade_required": "Draw the Emperor Sword with L first.",
+  "message.ascension_rings.cooldown": "Skill recharging: %s seconds"
 }

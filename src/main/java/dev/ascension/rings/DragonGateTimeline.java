@@ -34,8 +34,18 @@ public final class DragonGateTimeline {
             if (u <= DRAGON_PATH_KEYS[i]) {
                 double t0 = DRAGON_PATH_KEYS[i - 2], v0 = DRAGON_PATH_KEYS[i - 1];
                 double t1 = DRAGON_PATH_KEYS[i], v1 = DRAGON_PATH_KEYS[i + 1];
-                double k = smooth((u - t0) / (t1 - t0));
-                return v0 + (v1 - v0) * k;
+                double span = t1 - t0;
+                double k = (u - t0) / span;
+                double slope0 = i == 2 ? 0.0
+                        : (v1 - DRAGON_PATH_KEYS[i - 3]) / (t1 - DRAGON_PATH_KEYS[i - 4]);
+                double slope1 = i + 2 >= DRAGON_PATH_KEYS.length ? 0.0
+                        : (DRAGON_PATH_KEYS[i + 3] - v0) / (DRAGON_PATH_KEYS[i + 2] - t0);
+                double k2 = k * k, k3 = k2 * k;
+                double value = (2.0 * k3 - 3.0 * k2 + 1.0) * v0
+                        + (k3 - 2.0 * k2 + k) * span * slope0
+                        + (-2.0 * k3 + 3.0 * k2) * v1
+                        + (k3 - k2) * span * slope1;
+                return Math.max(v0, Math.min(v1, value));
             }
         }
         return 1.0;

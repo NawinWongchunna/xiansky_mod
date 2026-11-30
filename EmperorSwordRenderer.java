@@ -64,24 +64,107 @@ public final class EmperorSwordRenderer {
     private static void drawSummon(Mesh solid, Mesh glow, AscensionRenderer.Frame frame,
                                    EmperorSwordState.Summon summon, PlayerEntity player, float tickDelta) {
         double time = summon.ticks + tickDelta;
-        double u = keyProgress(time, EmperorSwordTimeline.SUMMON_KEYS, EmperorSwordTimeline.SUMMON_TICKS);
         Vec3d hand = handPosition(player, tickDelta);
-        Vec3d sway = frame.camRight.multiply(Math.sin(u * Math.PI) * 3.2)
-                .add(0.0, Math.sin(u * Math.PI * 2.0) * 1.8, 0.0);
-        Vec3d origin = mix(summon.rift, hand, u).add(sway);
-        Vec3d direction = mix(new Vec3d(0.04, -1.0, 0.02), handDirection(player, tickDelta), u).normalize();
-        double scale = 1.5 - 0.88 * u;
-        double alpha = 1.0 - smooth((time - EmperorSwordTimeline.SUMMON_TICKS + 3.0) / 8.0);
+        Vec3d look = player.getRotationVec(tickDelta).normalize();
+        Vec3d flat = new Vec3d(look.x, 0.0, look.z);
+        flat = flat.lengthSquared() < 1.0e-5 ? new Vec3d(0.0, 0.0, 1.0) : flat.normalize();
+        Vec3d right = new Vec3d(-flat.z, 0.0, flat.x);
+        Vec3d start = summon.rift.add(0.0, 0.30, 0.0);
 
-        double portalOpen = smooth(time / 8.0) * (1.0 - smooth((time - 34.0) / 16.0));
-        drawRift(solid, glow, frame, summon.rift, 3.0 + 4.0 * portalOpen,
-                0.75 + 1.6 * portalOpen, (float) (portalOpen * alpha), time * 0.035);
-        drawSword(solid, new Pose(origin, direction, time * 0.04), scale, (float) alpha, true);
+        double u = keyProgress(time - EmperorSwordTimeline.SUMMON_FLIGHT_START,
+                EmperorSwordTimeline.SUMMON_KEYS, EmperorSwordTimeline.SUMMON_FLIGHT_TICKS);
+        double portalOpen = keyProgress(time, EmperorSwordTimeline.SUMMON_RIFT_KEYS,
+                EmperorSwordTimeline.SUMMON_RIFT_OPEN_TICKS);
+        double portalClose = 1.0 - smooth((time - (EmperorSwordTimeline.SUMMON_TICKS - 20.0)) / 20.0);
+        double alpha = smooth((time - 3.0) / 13.0);
+        double riftHeight = 0.24 + 2.37 * portalOpen;
+
+        drawRift(solid, glow, frame, summon.rift,
+                0.08 + 6.1 * portalOpen, riftHeight,
+                (float) (portalOpen * portalClose * alpha), time * 0.035);
+
+        Vec3d origin = summonPath(start, hand, right, u);
+        double before = Math.max(0.0, u - 0.012);
+        double after = Math.min(1.0, u + 0.012);
+        Vec3d velocity = summonPath(start, hand, right, after)
+                .subtract(summonPath(start, hand, right, before)).normalize();
+        if (velocity.lengthSquared() < 1.0e-5) velocity = new Vec3d(0.0, -1.0, 0.0);
+        double catchBlend = smooth((u - 0.82) / 0.18);
+        Vec3d direction = mix(velocity, handDirection(player, tickDelta), catchBlend).normalize();
+        double emergence = smooth((time - 6.0) / 12.0);
+        double scale = 0.16 + 0.84 * emergence;
+        scale += (0.68 - scale) * catchBlend;
+        scale *= 1.0 + 0.035 * Math.sin(time * 0.42) * (1.0 - catchBlend);
+        double spin = TAU * 1.28 * u * (1.0 - catchBlend) - 0.12 * catchBlend
+                + Math.sin(time * 0.74) * 0.085 * (1.0 - catchBlend)
+                + Math.sin(time * 2.4) * 0.025 * catchBlend * (1.0 - catchBlend);
+        Pose pose = new Pose(origin, direction, spin);
+        float bladeAlpha = (float) (alpha * (0.18 + 0.82 * emergence));
+        drawSword(solid, pose, scale, bladeAlpha, true);
+        drawSwordRunes(glow, pose, scale, bladeAlpha * 0.72f);
+
+        double tether = portalOpen * portalClose * (1.0 - smooth((u - 0.72) / 0.28));
+        if (tether > 0.01) drawSummonTether(glow, frame, summon.rift, origin, time, (float) (alpha * tether));
+        if (u > 0.025 && u < 0.995) drawBladeWake(glow, frame, origin, direction, scale, u, time, bladeAlpha);
 
         if (u > 0.72) {
             Vec3d catchPoint = hand.add(0.0, 0.15, 0.0);
-            drawGroundRing(glow, catchPoint, 0.5 + 2.4 * smooth((u - 0.72) / 0.28),
-                    0.24, (float) ((1.0 - u) * 0.8), time * 0.08, 195, 80, 255);
+            double catchPulse = smooth((u - 0.72) / 0.28);
+            drawGroundRing(glow, catchPoint, 0.45 + 2.2 * catchPulse,
+                    0.20, (float) ((1.0 - catchPulse) * alpha * 0.82), time * 0.08, 195, 80, 255);
+        }
+    }
+
+    private static Vec3d summonPath(Vec3d start, Vec3d hand, Vec3d right, double u) {
+        double arc = Math.sin(Math.PI * u);
+        double lateral = 4.8 * arc * Math.sin(TAU * 0.82 * u + 0.28);
+        double vertical = 1.65 * arc * Math.sin(TAU * 0.58 * u + 0.45);
+        return mix(start, hand, u).add(right.multiply(lateral)).add(0.0, vertical, 0.0);
+    }
+
+    private static void drawSummonTether(Mesh glow, AscensionRenderer.Frame frame, Vec3d rift,
+                                         Vec3d blade, double time, float alpha) {
+        Vec3d axis = blade.subtract(rift);
+        if (axis.lengthSquared() < 0.16) return;
+        Vec3d side = frame.camRight;
+        Vec3d up = frame.camUp;
+        for (int strand = 0; strand < 3; strand++) {
+            Vec3d previous = rift;
+            for (int step = 1; step <= 28; step++) {
+                double u = step / 28.0;
+                double angle = time * 0.18 + u * TAU * 1.7 + strand * TAU / 3.0;
+                double radius = 0.12 + 0.38 * Math.sin(Math.PI * u);
+                Vec3d next = mix(rift, blade, u)
+                        .add(side.multiply(Math.cos(angle) * radius))
+                        .add(up.multiply(Math.sin(angle) * radius));
+                int red = strand == 0 ? 255 : 131;
+                int green = strand == 1 ? 222 : 174;
+                int blue = strand == 2 ? 255 : 233;
+                line(glow, previous, next, 0.055, red, green, blue,
+                        alpha * (float) (0.92 - 0.54 * u));
+                previous = next;
+            }
+        }
+    }
+
+    private static void drawBladeWake(Mesh glow, AscensionRenderer.Frame frame, Vec3d origin,
+                                      Vec3d direction, double scale, double progress, double time, float alpha) {
+        double length = (2.0 + 4.0 * (1.0 - progress)) * scale;
+        Vec3d tip = origin.add(direction.multiply(2.7 * scale));
+        Vec3d tail = origin.subtract(direction.multiply(length));
+        Vec3d side = frame.camRight;
+        Vec3d up = frame.camUp;
+        line(glow, tip, tail, 0.16, 255, 193, 99, alpha * 0.78f);
+        line(glow, tip.add(side.multiply(0.11)), tail.add(side.multiply(0.48)),
+                0.075, 178, 91, 255, alpha * 0.78f);
+        line(glow, tip.add(up.multiply(0.08)), tail.add(up.multiply(-0.36)),
+                0.045, 219, 243, 255, alpha * 0.86f);
+        double flutter = 0.12 * Math.sin(time * 0.7);
+        for (int i = 0; i < 3; i++) {
+            double u = (i + 1.0) / 4.0;
+            Vec3d spark = mix(tip, tail, u).add(side.multiply(flutter * (i - 1))).add(up.multiply(0.10 * Math.sin(time + i)));
+            line(glow, spark, spark.add(side.multiply(0.32)).add(up.multiply(0.24)),
+                    0.05, 255, 228, 165, alpha * 0.66f);
         }
     }
 
@@ -127,6 +210,7 @@ public final class EmperorSwordRenderer {
                 0.9 + portalTime * 2.4, (float) (portalTime * portalClose) * alpha, time * 0.045);
 
         drawNineSwords(solid, glow, target, time, alpha);
+        drawEmperorBlade(solid, glow, target, time, alpha);
         double impactAge = time - EmperorSwordTimeline.SKILL_IMPACT;
         if (impactAge >= 0.0) {
             double shockAlpha = alpha * (1.0 - smooth(impactAge / 45.0));
@@ -136,6 +220,41 @@ public final class EmperorSwordRenderer {
                     0.35, (float) (shockAlpha * 0.7), -time * 0.025, 177, 38, 255);
             drawImpactSigil(glow, target, impactAge, time, (float) shockAlpha);
             drawDragonCoils(solid, glow, target, time, alpha);
+        }
+    }
+
+    /** The central emperor blade leads the nine orbiting swords down from the dimensional rift. */
+    private static void drawEmperorBlade(Mesh solid, Mesh glow, Vec3d target, double time, float alpha) {
+        double age = time - EmperorSwordTimeline.SKILL_CORE_START;
+        if (age < 0.0) return;
+
+        double progress = keyProgress(age, EmperorSwordTimeline.CORE_FALL_KEYS,
+                EmperorSwordTimeline.SKILL_CORE_FLIGHT);
+        double orbit = (1.0 - progress) * 5.2;
+        double spiral = progress * TAU * 0.8;
+        Vec3d position = target.add(Math.cos(spiral) * orbit,
+                60.0 + (3.1 - 60.0) * progress,
+                Math.sin(spiral) * orbit);
+        Vec3d direction = new Vec3d(Math.cos(spiral) * 0.07, -1.0,
+                Math.sin(spiral) * 0.07).normalize();
+
+        Pose pose = new Pose(position, direction, spiral * 0.35 + Math.sin(time * 0.12) * 0.035);
+        float bladeAlpha = alpha * (float) (age < EmperorSwordTimeline.SKILL_CORE_FLIGHT + 14
+                ? 1.0 : 1.0 - smooth((age - EmperorSwordTimeline.SKILL_CORE_FLIGHT - 14) / 18.0));
+        drawSword(solid, pose, 2.65, bladeAlpha, true);
+        drawSwordRunes(glow, pose, 2.65, bladeAlpha * 0.76f);
+
+        if (progress < 0.995) {
+            Vec3d tip = position.add(direction.multiply(8.75));
+            Vec3d tail = position.subtract(direction.multiply(13.0));
+            line(glow, tip, tail, 0.95, 255, 190, 92, bladeAlpha * 0.74f);
+            line(glow, tip.add(0.16, 0.0, 0.0), tail.add(0.48, 0.0, 0.0),
+                    0.38, 184, 72, 255, bladeAlpha * 0.82f);
+            line(glow, tip.subtract(0.16, 0.0, 0.0), tail.subtract(0.48, 0.0, 0.0),
+                    0.16, 224, 241, 255, bladeAlpha * 0.92f);
+            double halo = 0.62 + 0.18 * Math.sin(time * 0.36);
+            drawGroundRing(glow, position.subtract(direction.multiply(2.0)),
+                    halo, 0.13, bladeAlpha * 0.68f, spiral, 255, 216, 141);
         }
     }
 
@@ -578,8 +697,16 @@ public final class EmperorSwordRenderer {
             if (u <= keys[i]) {
                 double t0 = keys[i - 2], v0 = keys[i - 1];
                 double t1 = keys[i], v1 = keys[i + 1];
-                double k = EmperorSwordTimeline.smooth((u - t0) / (t1 - t0));
-                return v0 + (v1 - v0) * k;
+                double span = t1 - t0;
+                double k = (u - t0) / span;
+                double slope0 = i == 2 ? 0.0 : (v1 - keys[i - 3]) / (t1 - keys[i - 4]);
+                double slope1 = i + 2 >= keys.length ? 0.0 : (keys[i + 3] - v0) / (keys[i + 2] - t0);
+                double k2 = k * k, k3 = k2 * k;
+                double value = (2.0 * k3 - 3.0 * k2 + 1.0) * v0
+                        + (k3 - 2.0 * k2 + k) * span * slope0
+                        + (-2.0 * k3 + 3.0 * k2) * v1
+                        + (k3 - k2) * span * slope1;
+                return Math.max(v0, Math.min(v1, value));
             }
         }
         return 1.0;
